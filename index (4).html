@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c6af7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TotalSheet">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Total Financial Sheet — Personal Finance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f0f13;
+  --bg2: #16161d;
+  --bg3: #1e1e28;
+  --bg4: #252530;
+  --border: #2a2a38;
+  --border2: #363648;
+  --text: #e8e8f0;
+  --text2: #9898b0;
+  --text3: #6060780;
+  --accent: #7c6af7;
+  --accent2: #a855f7;
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --teal: #14b8a6;
+  --pink: #ec4899;
+  --orange: #f97316;
+  --card-r: 16px;
+  --glow: 0 0 40px rgba(124,106,247,0.12);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ---- SCROLLBAR ---- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ---- LAYOUT ---- */
+.app { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 240px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 18px;
+  color: var(--text);
+  line-height: 1.2;
+}
+.sidebar-logo span { color: var(--accent); }
+.sidebar-logo p { font-size: 11px; color: var(--text2); margin-top: 4px; letter-spacing: 0.04em; }
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 0; }
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text2);
+  padding: 8px 20px 4px;
+  text-transform: uppercase;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  cursor: pointer;
+  border-radius: 0;
+  font-size: 13.5px;
+  color: var(--text2);
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  user-select: none;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: rgba(124,106,247,0.12); color: var(--accent); border-left-color: var(--accent); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text2);
+}
+.sidebar-footer strong { color: var(--green); }
+
+/* MAIN */
+.main {
+  margin-left: 240px;
+  flex: 1;
+  min-height: 100vh;
+}
+.topbar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.topbar-title { font-size: 16px; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.topbar-date { font-size: 12px; color: var(--text2); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px;
+  font-size: 13px; font-weight: 500; font-family: inherit;
+  cursor: pointer; border: none; transition: all 0.15s;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: #6b5ae0; }
+.btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--bg4); color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-danger { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-success { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+.btn-success:hover { background: rgba(34,197,94,0.25); }
+
+.content { padding: 28px; }
+
+/* ---- PAGE SYSTEM ---- */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ---- CARDS ---- */
+.grid { display: grid; gap: 16px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-auto { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--card-r);
+  padding: 20px;
+}
+.card-lg { padding: 24px; }
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-title { font-size: 13px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+.card-value { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--text); line-height: 1; }
+.card-value.green { color: var(--green); }
+.card-value.red { color: var(--red); }
+.card-value.amber { color: var(--amber); }
+.card-value.accent { color: var(--accent); }
+.card-sub { font-size: 12px; color: var(--text2); margin-top: 6px; }
+.card-icon { font-size: 20px; opacity: 0.7; }
+
+/* KPI CARDS */
+.kpi-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--card-r);
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: border-color 0.2s;
+}
+.kpi-card:hover { border-color: var(--border2); }
+.kpi-label { font-size: 11.5px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em; }
+.kpi-val { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1; }
+.kpi-note { font-size: 11.5px; color: var(--text2); }
+
+/* FORMULA BANNER */
+.formula-banner {
+  background: linear-gradient(135deg, rgba(124,106,247,0.15), rgba(168,85,247,0.08));
+  border: 1px solid rgba(124,106,247,0.3);
+  border-radius: var(--card-r);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.formula-item { text-align: center; }
+.formula-item .label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.formula-item .val { font-family: 'DM Serif Display', serif; font-size: 26px; }
+.formula-op { font-size: 24px; color: var(--text2); font-weight: 300; }
+.formula-eq { font-size: 20px; color: var(--accent); }
+.formula-result .val { font-size: 32px; color: var(--green); }
+
+/* PROGRESS BARS */
+.progress-bar-wrap { margin-top: 8px; }
+.progress-bar-track {
+  background: var(--bg4); border-radius: 99px; height: 8px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; border-radius: 99px;
+  background: var(--accent);
+  transition: width 0.6s cubic-bezier(.4,0,.2,1);
+}
+.progress-bar-fill.green { background: var(--green); }
+.progress-bar-fill.amber { background: var(--amber); }
+.progress-bar-fill.teal { background: var(--teal); }
+.progress-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text2); margin-top: 5px; }
+
+/* TABLES */
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+thead tr { background: var(--bg3); }
+th {
+  padding: 10px 14px; text-align: left; font-size: 11px;
+  font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--text2); white-space: nowrap;
+}
+td { padding: 11px 14px; border-top: 1px solid var(--border); color: var(--text); }
+tbody tr:hover { background: var(--bg3); }
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 99px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+}
+.badge-green { background: rgba(34,197,94,0.15); color: var(--green); }
+.badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+.badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+.badge-blue { background: rgba(59,130,246,0.15); color: var(--blue); }
+.badge-purple { background: rgba(124,106,247,0.15); color: var(--accent); }
+
+/* FORMS */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--text2); }
+.form-input, .form-select {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px;
+  font-size: 13.5px; color: var(--text); font-family: inherit;
+  transition: border-color 0.15s;
+  width: 100%;
+}
+.form-input:focus, .form-select:focus {
+  outline: none; border-color: var(--accent);
+}
+.form-input::placeholder { color: var(--text2); }
+textarea.form-input { resize: vertical; min-height: 70px; }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* MODAL */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  z-index: 200; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 28px; width: 540px;
+  max-width: 95vw; max-height: 90vh; overflow-y: auto;
+  animation: modalIn 0.25s ease;
+}
+@keyframes modalIn { from { opacity:0; transform: translateY(20px) scale(0.97); } to { opacity:1; transform: none; } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; }
+.modal-close { background: none; border: none; color: var(--text2); font-size: 20px; cursor: pointer; padding: 4px; }
+.modal-close:hover { color: var(--text); }
+
+/* SECTION TITLE */
+.section-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px; margin-bottom: 4px;
+}
+.section-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; background: var(--bg3); border-radius: 10px; padding: 4px; margin-bottom: 20px; width: fit-content; }
+.tab {
+  padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 500;
+  cursor: pointer; color: var(--text2); transition: all 0.15s; white-space: nowrap;
+}
+.tab.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 40px; color: var(--text2); }
+.empty-state .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state p { font-size: 14px; }
+
+/* CHART CONTAINER */
+.chart-wrap { position: relative; width: 100%; }
+
+/* NOTIFICATION */
+.notif {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 14px 18px;
+  font-size: 13.5px; z-index: 500;
+  transform: translateY(80px); opacity: 0;
+  transition: all 0.3s cubic-bezier(.4,0,.2,1);
+  max-width: 320px;
+}
+.notif.show { transform: translateY(0); opacity: 1; }
+.notif.success { border-left: 3px solid var(--green); }
+.notif.error { border-left: 3px solid var(--red); }
+
+/* MENU TOGGLE (mobile) */
+.menu-toggle { display: none; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px; cursor: pointer; color: var(--text); font-size: 18px; }
+
+/* CATEGORY CHIPS */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip {
+  padding: 5px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 500;
+  cursor: pointer; border: 1px solid var(--border2); color: var(--text2);
+  transition: all 0.15s; background: var(--bg3);
+}
+.chip.active { background: rgba(124,106,247,0.2); color: var(--accent); border-color: rgba(124,106,247,0.4); }
+
+/* DELETE ROW */
+.del-btn { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; }
+.del-btn:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+/* LOAN CARD */
+.loan-card {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; transition: border-color 0.2s;
+}
+.loan-card:hover { border-color: var(--border2); }
+.loan-name { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+.loan-meta { font-size: 12px; color: var(--text2); margin-bottom: 12px; }
+
+/* MP2 */
+.mp2-result { background: rgba(124,106,247,0.1); border: 1px solid rgba(124,106,247,0.25); border-radius: 12px; padding: 16px; margin-top: 16px; }
+.mp2-result .big { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--accent); }
+
+/* HAMBURGER */
+.hamburger { display: none; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .hamburger { display: block; }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+  .sidebar-overlay.open { display: block; }
+}
+@media (max-width: 700px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .content { padding: 16px; }
+  .formula-banner { flex-direction: column; text-align: center; gap: 12px; }
+  .formula-op { display: none; }
+}
+@media (max-width: 480px) {
+  .grid-4, .grid-3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>Total<span>Sheet</span></h1>
+    <p>Personal Finance Dashboard</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard', this)">
+      <span class="icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="income" onclick="navigate('income', this)">
+      <span class="icon">💰</span> Income / Salary
+    </div>
+    <div class="nav-section-label">Expenses</div>
+    <div class="nav-item" data-page="living" onclick="navigate('living', this)">
+      <span class="icon">🏡</span> Living Expenses
+    </div>
+    <div class="nav-item" data-page="food" onclick="navigate('food', this)">
+      <span class="icon">🍜</span> Food & Drinks
+    </div>
+    <div class="nav-item" data-page="gadgets" onclick="navigate('gadgets', this)">
+      <span class="icon">📱</span> Gadgets & Tech
+    </div>
+    <div class="nav-item" data-page="transport" onclick="navigate('transport', this)">
+      <span class="icon">🚌</span> Transportation
+    </div>
+    <div class="nav-item" data-page="health" onclick="navigate('health', this)">
+      <span class="icon">💊</span> Health & Medicine
+    </div>
+    <div class="nav-item" data-page="school" onclick="navigate('school', this)">
+      <span class="icon">📚</span> School / Work
+    </div>
+    <div class="nav-item" data-page="family" onclick="navigate('family', this)">
+      <span class="icon">👨‍👩‍👧</span> Family Support
+    </div>
+    <div class="nav-item" data-page="entertainment" onclick="navigate('entertainment', this)">
+      <span class="icon">🎮</span> Entertainment
+    </div>
+    <div class="nav-item" data-page="others" onclick="navigate('others', this)">
+      <span class="icon">📦</span> Others / Misc
+    </div>
+    <div class="nav-section-label">Finance</div>
+    <div class="nav-item" data-page="loans" onclick="navigate('loans', this)">
+      <span class="icon">🏦</span> Loans
+    </div>
+    <div class="nav-item" data-page="savings" onclick="navigate('savings', this)">
+      <span class="icon">🎯</span> Savings & Goals
+    </div>
+    <div class="nav-item" data-page="mp2" onclick="navigate('mp2', this)">
+      <span class="icon">📈</span> MP2 Simulator
+    </div>
+    <div class="nav-section-label">Reports</div>
+    <div class="nav-item" data-page="reports" onclick="navigate('reports', this)">
+      <span class="icon">📊</span> Reports & Charts
+    </div>
+  </nav>
+  <div class="sidebar-footer" id="sidebarBalance">
+    Remaining: <strong>₱0.00</strong>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="hamburger menu-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title" id="topbarTitle">Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-date" id="topbarDate"></span>
+      <div class="tabs" style="margin:0;">
+        <div class="tab active" id="tabWeekly" onclick="setView('weekly',this)">Weekly</div>
+        <div class="tab" id="tabMonthly" onclick="setView('monthly',this)">Monthly</div>
+        <div class="tab" id="tabYearly" onclick="setView('yearly',this)">Yearly</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="page active" id="page-dashboard">
+    <div class="section-title">Dashboard Overview</div>
+    <div class="section-sub" id="viewLabel">Showing all-time data</div>
+
+    <!-- FORMULA BANNER -->
+    <div class="formula-banner">
+      <div class="formula-item">
+        <div class="label">💰 Total Income</div>
+        <div class="val green" id="f-income">₱0.00</div>
+      </div>
+      <div class="formula-op">−</div>
+      <div class="formula-item">
+        <div class="label">🧾 Total Expenses</div>
+        <div class="val" style="color:var(--red)" id="f-expenses">₱0.00</div>
+      </div>
+      <div class="formula-op">−</div>
+      <div class="formula-item">
+        <div class="label">🏦 Loan Payments</div>
+        <div class="val" style="color:var(--amber)" id="f-loans">₱0.00</div>
+      </div>
+      <div class="formula-eq">=</div>
+      <div class="formula-item formula-result">
+        <div class="label">✅ Remaining Balance</div>
+        <div class="val" id="f-remaining">₱0.00</div>
+      </div>
+    </div>
+
+    <!-- KPI GRID -->
+    <div class="grid grid-4" style="margin-bottom:20px;">
+      <div class="kpi-card">
+        <div class="kpi-label">Monthly Take-home</div>
+        <div class="kpi-val green" id="kpi-salary">₱0</div>
+        <div class="kpi-note">All income sources</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Monthly Expenses</div>
+        <div class="kpi-val red" id="kpi-exp">₱0</div>
+        <div class="kpi-note">Excl. loans</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Loans</div>
+        <div class="kpi-val amber" id="kpi-loan-count">0</div>
+        <div class="kpi-note" id="kpi-loan-total">₱0 total owed</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Savings</div>
+        <div class="kpi-val accent" id="kpi-savings">₱0</div>
+        <div class="kpi-note">Emergency + Goals</div>
+      </div>
+    </div>
+
+    <!-- PROGRESS SECTION -->
+    <div class="grid grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">🎯 ₱1M Goal Progress</span><span id="pct-1m" style="font-size:13px;color:var(--accent);font-weight:600;">0%</span></div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-track"><div class="progress-bar-fill accent" id="bar-1m" style="width:0%"></div></div>
+          <div class="progress-meta"><span id="saved-1m">₱0 saved</span><span>₱1,000,000</span></div>
+        </div>
+        <div style="margin-top:14px;font-size:12px;color:var(--text2);">Projected reach: <strong id="proj-1m" style="color:var(--text);">—</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">🛡️ Emergency Fund (3 months)</span><span id="pct-ef" style="font-size:13px;color:var(--teal);font-weight:600;">0%</span></div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-track"><div class="progress-bar-fill teal" id="bar-ef" style="width:0%"></div></div>
+          <div class="progress-meta"><span id="saved-ef">₱0</span><span id="target-ef">Target: ₱0</span></div>
+        </div>
+        <div style="margin-top:14px;font-size:12px;color:var(--text2);">3× monthly expenses target</div>
+      </div>
+    </div>
+
+    <!-- EXPENSE BREAKDOWN + CHART -->
+    <div class="grid grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">📊 Spending by Category</span></div>
+        <div class="chart-wrap" style="height:220px;"><canvas id="chart-donut"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">💸 Category Totals</span></div>
+        <div id="cat-totals-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- RECENT TRANSACTIONS -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">🕐 Recent Transactions</span><button class="btn btn-ghost btn-sm" onclick="navigate('reports', document.querySelector('[data-page=reports]'))">See All</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Category</th><th>Item</th><th>Amount</th><th>Method</th></tr></thead>
+          <tbody id="recent-tbody"><tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">No transactions yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FINANCIAL PHASE -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header"><span class="card-title">🚀 Financial Phase</span></div>
+      <div id="financial-phase" style="font-size:14px;color:var(--text2);">Add income and savings data to determine your current financial phase.</div>
+    </div>
+  </div>
+
+  <!-- ===== INCOME ===== -->
+  <div class="page" id="page-income">
+    <div class="section-title">Income / Salary</div>
+    <div class="section-sub">Track all your income sources</div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title">Add Income</span></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="inc-date"></div>
+        <div class="form-group"><label class="form-label">Source</label>
+          <select class="form-select" id="inc-source">
+            <option>Main Salary</option><option>Side Income</option><option>Freelance</option>
+            <option>Bonus</option><option>Extra Income</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Amount (₱)</label><input type="number" class="form-input" id="inc-amount" placeholder="0.00"></div>
+        <div class="form-group"><label class="form-label">Notes</label><input type="text" class="form-input" id="inc-notes" placeholder="Optional"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addIncome()">+ Add Income</button></div>
+    </div>
+
+    <!-- Summary -->
+    <div class="grid grid-3" style="margin-bottom:20px;">
+      <div class="kpi-card"><div class="kpi-label">Main Salary</div><div class="kpi-val green" id="inc-main">₱0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Side / Extra</div><div class="kpi-val green" id="inc-side">₱0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Income</div><div class="kpi-val green" id="inc-total">₱0</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Income History</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="income-tbody"><tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">No income records yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EXPENSE PAGES (GENERIC) ===== -->
+  <div class="page" id="page-living">
+    <div class="section-title">🏡 Living Expenses</div>
+    <div class="section-sub">Food, Water, Internet, House/Rent, and other household costs</div>
+    <div id="exp-form-living"></div><div id="exp-summary-living"></div><div id="exp-table-living"></div>
+  </div>
+  <div class="page" id="page-food">
+    <div class="section-title">🍜 Food & Drinks</div>
+    <div class="section-sub">Eating out, coffee, snacks, drinks, restaurants</div>
+    <div id="exp-form-food"></div><div id="exp-summary-food"></div><div id="exp-table-food"></div>
+  </div>
+  <div class="page" id="page-gadgets">
+    <div class="section-title">📱 Gadgets & Tech</div>
+    <div class="section-sub">Phone, accessories, repairs, upgrades, tech purchases</div>
+    <div id="exp-form-gadgets"></div><div id="exp-summary-gadgets"></div><div id="exp-table-gadgets"></div>
+  </div>
+  <div class="page" id="page-transport">
+    <div class="section-title">🚌 Transportation</div>
+    <div class="section-sub">Commute, fuel, fare, rides, parking</div>
+    <div id="exp-form-transport"></div><div id="exp-summary-transport"></div><div id="exp-table-transport"></div>
+  </div>
+  <div class="page" id="page-health">
+    <div class="section-title">💊 Health & Medicine</div>
+    <div class="section-sub">Medicines, checkups, hospitalization, vitamins</div>
+    <div id="exp-form-health"></div><div id="exp-summary-health"></div><div id="exp-table-health"></div>
+  </div>
+  <div class="page" id="page-school">
+    <div class="section-title">📚 School / Work Expenses</div>
+    <div class="section-sub">Tuition, supplies, tools, work-related spending</div>
+    <div id="exp-form-school"></div><div id="exp-summary-school"></div><div id="exp-table-school"></div>
+  </div>
+  <div class="page" id="page-family">
+    <div class="section-title">👨‍👩‍👧 Family Support</div>
+    <div class="section-sub">Helping family, remittances, family expenses</div>
+    <div id="exp-form-family"></div><div id="exp-summary-family"></div><div id="exp-table-family"></div>
+  </div>
+  <div class="page" id="page-entertainment">
+    <div class="section-title">🎮 Entertainment</div>
+    <div class="section-sub">Games, subscriptions, events, hobbies</div>
+    <div id="exp-form-entertainment"></div><div id="exp-summary-entertainment"></div><div id="exp-table-entertainment"></div>
+  </div>
+  <div class="page" id="page-others">
+    <div class="section-title">📦 Others / Misc</div>
+    <div class="section-sub">Miscellaneous, unexpected spending, anything else</div>
+    <div id="exp-form-others"></div><div id="exp-summary-others"></div><div id="exp-table-others"></div>
+  </div>
+
+  <!-- ===== LOANS ===== -->
+  <div class="page" id="page-loans">
+    <div class="section-title">🏦 Loans</div>
+    <div class="section-sub">Track all active and paid loans</div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title">Add New Loan</span></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Loan Name</label><input type="text" class="form-input" id="loan-name" placeholder="e.g. GCash Loan"></div>
+        <div class="form-group"><label class="form-label">Lender / Type</label>
+          <select class="form-select" id="loan-type">
+            <option>GCash Loan</option><option>Bank Loan</option><option>Friend/Family</option>
+            <option>Credit Card</option><option>Pawnshop</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Total Borrowed (₱)</label><input type="number" class="form-input" id="loan-total" placeholder="0.00"></div>
+        <div class="form-group"><label class="form-label">Monthly Payment (₱)</label><input type="number" class="form-input" id="loan-monthly" placeholder="0.00"></div>
+        <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input" id="loan-due"></div>
+        <div class="form-group"><label class="form-label">Notes</label><input type="text" class="form-input" id="loan-notes" placeholder="Optional"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addLoan()">+ Add Loan</button></div>
+    </div>
+
+    <!-- Loan Summary -->
+    <div class="grid grid-3" style="margin-bottom:20px;">
+      <div class="kpi-card"><div class="kpi-label">Total Owed</div><div class="kpi-val red" id="loan-sum-owed">₱0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Monthly Payments</div><div class="kpi-val amber" id="loan-sum-monthly">₱0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Loans</div><div class="kpi-val" id="loan-sum-count">0</div></div>
+    </div>
+
+    <div id="loans-list" class="grid grid-2"></div>
+  </div>
+
+  <!-- ===== SAVINGS ===== -->
+  <div class="page" id="page-savings">
+    <div class="section-title">🎯 Savings & Goals</div>
+    <div class="section-sub">Track your savings, emergency fund, and financial goals</div>
+
+    <div class="grid grid-2" style="margin-bottom:20px;">
+      <!-- Savings -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">Update Savings</span></div>
+        <div class="form-grid" style="grid-template-columns:1fr;">
+          <div class="form-group"><label class="form-label">Current Savings (₱)</label><input type="number" class="form-input" id="sav-amount" placeholder="0.00"></div>
+          <div class="form-group"><label class="form-label">Monthly Savings Target (₱)</label><input type="number" class="form-input" id="sav-monthly" placeholder="0.00"></div>
+        </div>
+        <button class="btn btn-primary" onclick="updateSavings()">Save</button>
+      </div>
+      <!-- Emergency Fund -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">Emergency Fund</span></div>
+        <div class="form-grid" style="grid-template-columns:1fr;">
+          <div class="form-group"><label class="form-label">Emergency Fund Balance (₱)</label><input type="number" class="form-input" id="ef-amount" placeholder="0.00"></div>
+          <div class="form-group"><label class="form-label">Target (auto: 3× expenses)</label><input type="number" class="form-input" id="ef-target" placeholder="Auto-calculated"></div>
+        </div>
+        <button class="btn btn-primary" onclick="updateEmergency()">Save</button>
+      </div>
+    </div>
+
+    <!-- ₱1M Goal -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <span class="card-title">🏆 ₱1,000,000 Goal Tracker</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-track" style="height:14px;"><div class="progress-bar-fill" id="bar-1m-2" style="width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div>
+        <div class="progress-meta"><span id="sav-1m-label">₱0 saved</span><span>₱1,000,000</span></div>
+      </div>
+      <div class="grid grid-3" style="margin-top:16px;">
+        <div><div class="kpi-label" style="font-size:11px;">Current Savings</div><div style="font-size:18px;font-weight:600;color:var(--green);" id="sav-current-disp">₱0</div></div>
+        <div><div class="kpi-label" style="font-size:11px;">Remaining to ₱1M</div><div style="font-size:18px;font-weight:600;color:var(--red);" id="sav-remaining-disp">₱1,000,000</div></div>
+        <div><div class="kpi-label" style="font-size:11px;">Projected Months</div><div style="font-size:18px;font-weight:600;color:var(--amber);" id="sav-proj-months">—</div></div>
+      </div>
+
+      <!-- Bar chart for projection -->
+      <div class="chart-wrap" style="height:160px;margin-top:16px;"><canvas id="chart-savings-proj"></canvas></div>
+    </div>
+
+    <!-- Savings history add -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Log Savings Deposit</span></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="sav-dep-date"></div>
+        <div class="form-group"><label class="form-label">Amount (₱)</label><input type="number" class="form-input" id="sav-dep-amount" placeholder="0.00"></div>
+        <div class="form-group"><label class="form-label">Type</label>
+          <select class="form-select" id="sav-dep-type">
+            <option>Regular Savings</option><option>Emergency Fund</option><option>Goal Savings</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><input type="text" class="form-input" id="sav-dep-notes"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addSavingsDeposit()">+ Log Deposit</button></div>
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="savings-tbody"><tr><td colspan="5" style="text-align:center;color:var(--text2);padding:16px;">No deposits logged yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MP2 ===== -->
+  <div class="page" id="page-mp2">
+    <div class="section-title">📈 MP2 Growth Simulator</div>
+    <div class="section-sub">Simulate your Pag-IBIG MP2 savings growth</div>
+
+    <div class="grid grid-2" style="margin-bottom:20px;align-items:start;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">MP2 Parameters</span></div>
+        <div class="form-grid" style="grid-template-columns:1fr;">
+          <div class="form-group"><label class="form-label">Monthly Contribution (₱)</label><input type="number" class="form-input" id="mp2-monthly" value="500" placeholder="500"></div>
+          <div class="form-group"><label class="form-label">Years (up to 5)</label><input type="number" class="form-input" id="mp2-years" value="5" min="1" max="5"></div>
+          <div class="form-group"><label class="form-label">Dividend Rate (%)</label><input type="number" class="form-input" id="mp2-rate" value="7.03" step="0.01"></div>
+          <div class="form-group"><label class="form-label">Starting Balance (₱)</label><input type="number" class="form-input" id="mp2-start" value="0"></div>
+        </div>
+        <button class="btn btn-primary" onclick="calcMP2()">Calculate Growth</button>
+
+        <div class="mp2-result" id="mp2-result" style="display:none;">
+          <div class="kpi-label" style="margin-bottom:4px;">Projected Maturity Value</div>
+          <div class="big" id="mp2-maturity">₱0</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:6px;">
+            Total contributions: <strong id="mp2-contrib">₱0</strong> |
+            Total dividends: <strong id="mp2-divs" style="color:var(--green);">₱0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Year-by-Year Projection</span></div>
+        <div class="chart-wrap" style="height:240px;"><canvas id="chart-mp2"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">MP2 Breakdown Table</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Year</th><th>Contributions</th><th>Dividends Earned</th><th>Total Value</th></tr></thead>
+        <tbody id="mp2-tbody"><tr><td colspan="4" style="text-align:center;color:var(--text2);padding:16px;">Run the calculator to see projections</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ===== REPORTS ===== -->
+  <div class="page" id="page-reports">
+    <div class="section-title">📊 Reports & Charts</div>
+    <div class="section-sub">Visual overview of your finances</div>
+
+    <div class="grid grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Monthly Expense Trend</span></div>
+        <div class="chart-wrap" style="height:200px;"><canvas id="chart-trend"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Income vs Expenses</span></div>
+        <div class="chart-wrap" style="height:200px;"><canvas id="chart-inc-vs-exp"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title">All Transactions</span>
+        <div style="display:flex;gap:8px;">
+          <select class="form-select btn-sm" id="filter-cat" onchange="renderAllTransactions()" style="padding:6px 10px;font-size:12px;">
+            <option value="">All Categories</option>
+          </select>
+          <select class="form-select btn-sm" id="filter-method" onchange="renderAllTransactions()" style="padding:6px 10px;font-size:12px;">
+            <option value="">All Methods</option>
+            <option>Cash</option><option>GCash</option><option>Bank</option><option>Credit Card</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Category</th><th>Subcategory</th><th>Item</th><th>Amount</th><th>Method</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="all-transactions-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ADD EXPENSE MODAL -->
+<div class="modal-overlay" id="addExpModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-exp-title">Add Expense</div>
+      <button class="modal-close" onclick="closeModal('addExpModal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="exp-date"></div>
+      <div class="form-group"><label class="form-label">Subcategory</label><select class="form-select" id="exp-subcat"></select></div>
+      <div class="form-group"><label class="form-label">Item / Description</label><input type="text" class="form-input" id="exp-item" placeholder="What did you buy/pay?"></div>
+      <div class="form-group"><label class="form-label">Amount (₱)</label><input type="number" class="form-input" id="exp-amount" placeholder="0.00"></div>
+      <div class="form-group"><label class="form-label">Payment Method</label>
+        <select class="form-select" id="exp-method">
+          <option>Cash</option><option>GCash</option><option>Bank Transfer</option>
+          <option>Credit Card</option><option>Debit Card</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><input type="text" class="form-input" id="exp-notes" placeholder="Optional"></div>
+    </div>
+    <input type="hidden" id="exp-category">
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveExpense()">Add Expense</button>
+      <button class="btn btn-ghost" onclick="closeModal('addExpModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOAN PAYMENT MODAL -->
+<div class="modal-overlay" id="loanPayModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Log Loan Payment</div>
+      <button class="modal-close" onclick="closeModal('loanPayModal')">✕</button>
+    </div>
+    <input type="hidden" id="pay-loan-id">
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="pay-date"></div>
+      <div class="form-group"><label class="form-label">Amount Paid (₱)</label><input type="number" class="form-input" id="pay-amount" placeholder="0.00"></div>
+      <div class="form-group"><label class="form-label">Payment Method</label>
+        <select class="form-select" id="pay-method">
+          <option>Cash</option><option>GCash</option><option>Bank Transfer</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><input type="text" class="form-input" id="pay-notes"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveLoanPayment()">Log Payment</button>
+      <button class="btn btn-ghost" onclick="closeModal('loanPayModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ============================================================
+// DATA STORE
+// ============================================================
+const STORE_KEY = 'totalsheet_v2';
+let currentView = 'monthly';
+let donutChart = null, trendChart = null, incExpChart = null, mp2Chart = null, savProjChart = null;
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || defaultData(); }
+  catch { return defaultData(); }
+}
+function saveData(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+function defaultData() {
+  return {
+    income: [], expenses: [], loans: [],
+    savingsDeposits: [],
+    savings: { amount: 0, monthly: 0 },
+    emergency: { amount: 0, target: 0 }
+  };
+}
+
+let db = loadData();
+
+// ============================================================
+// CATEGORIES CONFIG
+// ============================================================
+const CATEGORIES = {
+  living:       { label: '🏡 Living Expenses',  subs: ['Food', 'Water', 'Internet', 'House/Rent', 'Electricity', 'LPG/Gas', 'Other'] },
+  food:         { label: '🍜 Food & Drinks',     subs: ['Eating Outside', 'Coffee', 'Snacks', 'Drinks', 'Restaurant', 'Delivery', 'Other'] },
+  gadgets:      { label: '📱 Gadgets & Tech',   subs: ['Phone', 'Accessories', 'Repairs', 'Upgrades', 'Tech Purchase', 'Software', 'Other'] },
+  transport:    { label: '🚌 Transportation',   subs: ['Fare', 'Jeepney/Bus', 'Grab/Angkas', 'Fuel', 'Parking', 'Maintenance', 'Other'] },
+  health:       { label: '💊 Health & Medicine', subs: ['Medicine', 'Check-up', 'Hospital', 'Vitamins', 'Dental', 'Eye Care', 'Other'] },
+  school:       { label: '📚 School / Work',    subs: ['Tuition', 'Supplies', 'Books', 'Work Tools', 'Training', 'Other'] },
+  family:       { label: '👨‍👩‍👧 Family Support',  subs: ['Remittance', 'Family Needs', 'Gift', 'Baon', 'Other'] },
+  entertainment:{ label: '🎮 Entertainment',    subs: ['Games', 'Subscription', 'Events', 'Movies', 'Hobby', 'Other'] },
+  others:       { label: '📦 Others / Misc',    subs: ['Unexpected', 'Miscellaneous', 'Donation', 'Other'] },
+};
+
+const CAT_COLORS = {
+  living:'#7c6af7', food:'#22c55e', gadgets:'#3b82f6', transport:'#f59e0b',
+  health:'#ec4899', school:'#14b8a6', family:'#f97316', entertainment:'#a855f7', others:'#6b7280'
+};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const PAGE_TITLES = {
+  dashboard:'Dashboard', income:'Income / Salary', living:'Living Expenses', food:'Food & Drinks',
+  gadgets:'Gadgets & Tech', transport:'Transportation', health:'Health & Medicine',
+  school:'School / Work', family:'Family Support', entertainment:'Entertainment',
+  others:'Others / Misc', loans:'Loans', savings:'Savings & Goals', mp2:'MP2 Simulator', reports:'Reports & Charts'
+};
+
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('topbarTitle').textContent = PAGE_TITLES[page] || page;
+  
+  // Lazy-render expense pages
+  if (CATEGORIES[page]) renderExpensePage(page);
+  if (page === 'dashboard') refreshDashboard();
+  if (page === 'loans') renderLoans();
+  if (page === 'savings') renderSavings();
+  if (page === 'reports') renderReports();
+  if (page === 'income') renderIncomeTable();
+  closeSidebar();
+}
+
+function setView(view, el) {
+  currentView = view;
+  document.querySelectorAll('#topbar .tab, .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const labels = { weekly:'This Week', monthly:'This Month', yearly:'This Year' };
+  document.getElementById('viewLabel').textContent = `Showing: ${labels[view]}`;
+  refreshDashboard();
+}
+
+// ============================================================
+// EXPENSE PAGE RENDERER
+// ============================================================
+function renderExpensePage(cat) {
+  const cfg = CATEGORIES[cat];
+  // Form
+  document.getElementById(`exp-form-${cat}`).innerHTML = `
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><span class="card-title">Add Expense</span>
+        <button class="btn btn-primary btn-sm" onclick="openExpModal('${cat}')">+ Add Entry</button>
+      </div>
+    </div>`;
+  // Summary kpis
+  const exps = getExpensesForCat(cat);
+  const total = exps.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const byMethod = {};
+  exps.forEach(e=>{ byMethod[e.method]=(byMethod[e.method]||0)+parseFloat(e.amount||0); });
+  document.getElementById(`exp-summary-${cat}`).innerHTML = `
+    <div class="grid grid-3" style="margin-bottom:20px;">
+      <div class="kpi-card"><div class="kpi-label">Total Spent</div><div class="kpi-val red">${fmt(total)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Entries</div><div class="kpi-val">${exps.length}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Top Method</div>
+        <div class="kpi-val" style="font-size:18px;">${Object.keys(byMethod).sort((a,b)=>byMethod[b]-byMethod[a])[0]||'—'}</div>
+      </div>
+    </div>`;
+  // Table
+  const rows = exps.length ? exps.slice().reverse().map(e => `
+    <tr>
+      <td>${e.date}</td>
+      <td>${e.subcat}</td>
+      <td>${e.item}</td>
+      <td style="color:var(--red);font-weight:600;">${fmt(e.amount)}</td>
+      <td><span class="badge badge-blue">${e.method}</span></td>
+      <td>${e.notes||'—'}</td>
+      <td><button class="del-btn" onclick="deleteExpense('${e.id}','${cat}')">🗑</button></td>
+    </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text2);padding:20px;">No expenses yet</td></tr>`;
+  document.getElementById(`exp-table-${cat}`).innerHTML = `
+    <div class="card"><div class="card-header"><span class="card-title">All Entries</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Subcategory</th><th>Item</th><th>Amount</th><th>Method</th><th>Notes</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div></div>`;
+}
+
+function getExpensesForCat(cat, view) {
+  let exps = db.expenses.filter(e => e.category === cat);
+  if (view) exps = filterByView(exps, view);
+  return exps;
+}
+
+function filterByView(items, view) {
+  const now = new Date();
+  return items.filter(item => {
+    const d = new Date(item.date);
+    if (view === 'weekly') {
+      const dayOfWeek = now.getDay();
+      const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - dayOfWeek);
+      return d >= startOfWeek;
+    } else if (view === 'monthly') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    } else if (view === 'yearly') {
+      return d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
+}
+
+function filterIncomeByView(items, view) {
+  const now = new Date();
+  return items.filter(item => {
+    const d = new Date(item.date);
+    if (view === 'weekly') {
+      const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay());
+      return d >= startOfWeek;
+    } else if (view === 'monthly') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    } else if (view === 'yearly') {
+      return d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
+}
+
+// ============================================================
+// EXPENSE MODAL
+// ============================================================
+let currentExpCat = '';
+function openExpModal(cat) {
+  currentExpCat = cat;
+  const cfg = CATEGORIES[cat];
+  document.getElementById('modal-exp-title').textContent = `Add — ${cfg.label}`;
+  document.getElementById('exp-category').value = cat;
+  const subEl = document.getElementById('exp-subcat');
+  subEl.innerHTML = cfg.subs.map(s=>`<option>${s}</option>`).join('');
+  document.getElementById('exp-date').value = today();
+  document.getElementById('exp-item').value = '';
+  document.getElementById('exp-amount').value = '';
+  document.getElementById('exp-notes').value = '';
+  openModal('addExpModal');
+}
+function saveExpense() {
+  const date = document.getElementById('exp-date').value;
+  const cat = document.getElementById('exp-category').value;
+  const subcat = document.getElementById('exp-subcat').value;
+  const item = document.getElementById('exp-item').value.trim();
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const method = document.getElementById('exp-method').value;
+  const notes = document.getElementById('exp-notes').value.trim();
+  if (!date || !item || !amount || amount <= 0) return notify('Fill in all required fields.', 'error');
+  db.expenses.push({ id: uid(), date, category: cat, subcat, item, amount, method, notes });
+  saveData(db);
+  closeModal('addExpModal');
+  renderExpensePage(cat);
+  refreshDashboard();
+  notify(`Expense added: ${fmt(amount)}`);
+}
+function deleteExpense(id, cat) {
+  if (!confirm('Delete this expense?')) return;
+  db.expenses = db.expenses.filter(e=>e.id!==id);
+  saveData(db);
+  renderExpensePage(cat);
+  refreshDashboard();
+  notify('Deleted.','error');
+}
+
+// ============================================================
+// INCOME
+// ============================================================
+function addIncome() {
+  const date = document.getElementById('inc-date').value;
+  const source = document.getElementById('inc-source').value;
+  const amount = parseFloat(document.getElementById('inc-amount').value);
+  const notes = document.getElementById('inc-notes').value.trim();
+  if (!date || !amount || amount <= 0) return notify('Fill in date and amount.','error');
+  db.income.push({ id: uid(), date, source, amount, notes });
+  saveData(db);
+  renderIncomeTable();
+  refreshDashboard();
+  notify(`Income added: ${fmt(amount)}`);
+}
+function deleteIncome(id) {
+  if (!confirm('Delete this income entry?')) return;
+  db.income = db.income.filter(i=>i.id!==id);
+  saveData(db);
+  renderIncomeTable();
+  refreshDashboard();
+}
+function renderIncomeTable() {
+  const items = db.income.slice().reverse();
+  const main = db.income.filter(i=>i.source==='Main Salary').reduce((s,i)=>s+i.amount,0);
+  const side = db.income.filter(i=>i.source!=='Main Salary').reduce((s,i)=>s+i.amount,0);
+  document.getElementById('inc-main').textContent = fmt(main);
+  document.getElementById('inc-side').textContent = fmt(side);
+  document.getElementById('inc-total').textContent = fmt(main+side);
+  const rows = items.length ? items.map(i=>`
+    <tr>
+      <td>${i.date}</td>
+      <td><span class="badge badge-green">${i.source}</span></td>
+      <td style="color:var(--green);font-weight:600;">${fmt(i.amount)}</td>
+      <td>${i.notes||'—'}</td>
+      <td><button class="del-btn" onclick="deleteIncome('${i.id}')">🗑</button></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">No income records</td></tr>`;
+  document.getElementById('income-tbody').innerHTML = rows;
+}
+
+// ============================================================
+// LOANS
+// ============================================================
+function addLoan() {
+  const name = document.getElementById('loan-name').value.trim();
+  const type = document.getElementById('loan-type').value;
+  const total = parseFloat(document.getElementById('loan-total').value);
+  const monthly = parseFloat(document.getElementById('loan-monthly').value)||0;
+  const due = document.getElementById('loan-due').value;
+  const notes = document.getElementById('loan-notes').value.trim();
+  if (!name || !total || total <= 0) return notify('Fill in loan name and total amount.','error');
+  db.loans.push({ id: uid(), name, type, total, monthly, due, notes, paid: 0, payments: [] });
+  saveData(db);
+  renderLoans();
+  refreshDashboard();
+  notify(`Loan added: ${name}`);
+}
+function renderLoans() {
+  const loans = db.loans;
+  const totalOwed = loans.reduce((s,l)=>s+(l.total-l.paid),0);
+  const totalMonthly = loans.reduce((s,l)=>s+l.monthly,0);
+  document.getElementById('loan-sum-owed').textContent = fmt(totalOwed);
+  document.getElementById('loan-sum-monthly').textContent = fmt(totalMonthly);
+  document.getElementById('loan-sum-count').textContent = loans.filter(l=>l.paid<l.total).length;
+  if (!loans.length) {
+    document.getElementById('loans-list').innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="icon">🏦</div><p>No loans added yet</p></div>`;
+    return;
+  }
+  document.getElementById('loans-list').innerHTML = loans.map(loan => {
+    const remaining = Math.max(0, loan.total - loan.paid);
+    const pct = Math.min(100, (loan.paid / loan.total)*100);
+    const status = remaining <= 0 ? 'PAID' : 'ACTIVE';
+    const payHistory = loan.payments.slice(-3).reverse().map(p=>`
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid var(--border);">
+        <span style="color:var(--text2);">${p.date}</span>
+        <span style="color:var(--green);">${fmt(p.amount)}</span>
+        <span style="color:var(--text2);">${p.method}</span>
+      </div>`).join('');
+    return `<div class="loan-card">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px;">
+        <div>
+          <div class="loan-name">${loan.name}</div>
+          <div class="loan-meta">${loan.type} ${loan.due ? '· Due: '+loan.due : ''}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span class="badge ${status==='PAID'?'badge-green':'badge-red'}">${status}</span>
+          <button class="del-btn" onclick="deleteLoan('${loan.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="grid grid-3" style="margin-bottom:10px;">
+        <div><div style="font-size:10px;color:var(--text2);">BORROWED</div><div style="font-weight:600;">${fmt(loan.total)}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);">PAID</div><div style="font-weight:600;color:var(--green);">${fmt(loan.paid)}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);">REMAINING</div><div style="font-weight:600;color:var(--red);">${fmt(remaining)}</div></div>
+      </div>
+      <div class="progress-bar-track" style="margin-bottom:6px;"><div class="progress-bar-fill green" style="width:${pct}%"></div></div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">${pct.toFixed(1)}% paid ${loan.monthly?'· ₱'+fmt(loan.monthly)+'/mo':''}</div>
+      ${payHistory ? `<div style="margin-bottom:10px;">${payHistory}</div>` : ''}
+      ${remaining > 0 ? `<button class="btn btn-success btn-sm" onclick="openPayModal('${loan.id}')">+ Log Payment</button>` : '<span style="color:var(--green);font-size:13px;">✓ Fully Paid!</span>'}
+      ${loan.notes ? `<div style="font-size:12px;color:var(--text2);margin-top:8px;">📝 ${loan.notes}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+function deleteLoan(id) {
+  if (!confirm('Delete this loan?')) return;
+  db.loans = db.loans.filter(l=>l.id!==id);
+  saveData(db);
+  renderLoans();
+  refreshDashboard();
+}
+function openPayModal(loanId) {
+  document.getElementById('pay-loan-id').value = loanId;
+  document.getElementById('pay-date').value = today();
+  document.getElementById('pay-amount').value = '';
+  document.getElementById('pay-notes').value = '';
+  openModal('loanPayModal');
+}
+function saveLoanPayment() {
+  const loanId = document.getElementById('pay-loan-id').value;
+  const date = document.getElementById('pay-date').value;
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  const method = document.getElementById('pay-method').value;
+  const notes = document.getElementById('pay-notes').value;
+  if (!amount || amount <= 0) return notify('Enter a valid amount.','error');
+  const loan = db.loans.find(l=>l.id===loanId);
+  if (!loan) return;
+  loan.paid = (loan.paid||0) + amount;
+  loan.payments.push({ date, amount, method, notes });
+  saveData(db);
+  closeModal('loanPayModal');
+  renderLoans();
+  refreshDashboard();
+  notify(`Payment logged: ${fmt(amount)}`);
+}
+
+// ============================================================
+// SAVINGS
+// ============================================================
+function updateSavings() {
+  db.savings.amount = parseFloat(document.getElementById('sav-amount').value)||0;
+  db.savings.monthly = parseFloat(document.getElementById('sav-monthly').value)||0;
+  saveData(db);
+  renderSavings();
+  refreshDashboard();
+  notify('Savings updated!');
+}
+function updateEmergency() {
+  db.emergency.amount = parseFloat(document.getElementById('ef-amount').value)||0;
+  db.emergency.target = parseFloat(document.getElementById('ef-target').value)||0;
+  saveData(db);
+  renderSavings();
+  refreshDashboard();
+  notify('Emergency fund updated!');
+}
+function addSavingsDeposit() {
+  const date = document.getElementById('sav-dep-date').value;
+  const amount = parseFloat(document.getElementById('sav-dep-amount').value);
+  const type = document.getElementById('sav-dep-type').value;
+  const notes = document.getElementById('sav-dep-notes').value;
+  if (!date || !amount) return notify('Fill in date and amount.','error');
+  db.savingsDeposits.push({ id: uid(), date, amount, type, notes });
+  saveData(db);
+  renderSavings();
+  notify(`Deposit logged: ${fmt(amount)}`);
+}
+function renderSavings() {
+  const totalSavings = db.savings.amount + db.emergency.amount;
+  const pct1m = Math.min(100, (totalSavings/1000000)*100);
+  document.getElementById('bar-1m-2').style.width = pct1m + '%';
+  document.getElementById('sav-1m-label').textContent = fmt(totalSavings) + ' saved';
+  document.getElementById('sav-current-disp').textContent = fmt(totalSavings);
+  document.getElementById('sav-remaining-disp').textContent = fmt(Math.max(0,1000000-totalSavings));
+  const monthly = db.savings.monthly || 0;
+  if (monthly > 0) {
+    const months = Math.ceil((1000000-totalSavings)/monthly);
+    document.getElementById('sav-proj-months').textContent = months > 0 ? `${months} months` : 'Goal reached!';
+  } else {
+    document.getElementById('sav-proj-months').textContent = '—';
+  }
+  // Pre-fill form
+  document.getElementById('sav-amount').value = db.savings.amount || '';
+  document.getElementById('sav-monthly').value = db.savings.monthly || '';
+  document.getElementById('ef-amount').value = db.emergency.amount || '';
+  document.getElementById('ef-target').value = db.emergency.target || '';
+  
+  // Deposits table
+  const rows = db.savingsDeposits.slice().reverse().map(d=>`
+    <tr>
+      <td>${d.date}</td>
+      <td><span class="badge badge-green">${d.type}</span></td>
+      <td style="color:var(--green);font-weight:600;">${fmt(d.amount)}</td>
+      <td>${d.notes||'—'}</td>
+      <td><button class="del-btn" onclick="deleteSavDep('${d.id}')">🗑</button></td>
+    </tr>`);
+  document.getElementById('savings-tbody').innerHTML = rows.length ? rows.join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:16px;">No deposits yet</td></tr>`;
+  
+  renderSavingsProjChart();
+}
+function deleteSavDep(id) {
+  db.savingsDeposits = db.savingsDeposits.filter(d=>d.id!==id);
+  saveData(db);
+  renderSavings();
+}
+function renderSavingsProjChart() {
+  const ctx = document.getElementById('chart-savings-proj');
+  if (!ctx) return;
+  const monthly = db.savings.monthly || 3000;
+  const start = db.savings.amount + db.emergency.amount;
+  const labels = [], data = [];
+  for (let i = 0; i <= 12; i++) {
+    labels.push(i === 0 ? 'Now' : `+${i}mo`);
+    data.push(Math.min(1000000, start + monthly * i));
+  }
+  if (savProjChart) savProjChart.destroy();
+  savProjChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels, datasets: [{
+        label: 'Projected Savings', data,
+        borderColor: '#7c6af7', backgroundColor: 'rgba(124,106,247,0.1)',
+        fill: true, tension: 0.4, pointRadius: 3
+      }, {
+        label: '₱1M Goal', data: Array(13).fill(1000000),
+        borderColor: 'rgba(245,158,11,0.5)', borderDash: [6,4],
+        pointRadius: 0, fill: false
+      }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{color:'#9898b0',font:{size:11}} } }, scales:{
+      x:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'#2a2a38'}},
+      y:{ticks:{color:'#9898b0',font:{size:10},callback:v=>'₱'+numCompact(v)},grid:{color:'#2a2a38'}}
+    }}
+  });
+}
+
+// ============================================================
+// MP2 SIMULATOR
+// ============================================================
+function calcMP2() {
+  const monthly = parseFloat(document.getElementById('mp2-monthly').value)||500;
+  const years = parseInt(document.getElementById('mp2-years').value)||5;
+  const rate = parseFloat(document.getElementById('mp2-rate').value)/100;
+  const start = parseFloat(document.getElementById('mp2-start').value)||0;
+  const rows = []; const labels = []; const vals = [];
+  let balance = start;
+  let totalContrib = start;
+  let totalDivs = 0;
+  for (let y = 1; y <= years; y++) {
+    const yearlyContrib = monthly * 12;
+    const divs = (balance + yearlyContrib/2) * rate;
+    balance += yearlyContrib + divs;
+    totalContrib += yearlyContrib;
+    totalDivs += divs;
+    labels.push(`Year ${y}`);
+    vals.push(balance);
+    rows.push(`<tr>
+      <td>Year ${y}</td>
+      <td style="color:var(--blue);">${fmt(totalContrib)}</td>
+      <td style="color:var(--green);">${fmt(totalDivs)}</td>
+      <td style="color:var(--accent);font-weight:600;">${fmt(balance)}</td>
+    </tr>`);
+  }
+  document.getElementById('mp2-maturity').textContent = fmt(balance);
+  document.getElementById('mp2-contrib').textContent = fmt(totalContrib);
+  document.getElementById('mp2-divs').textContent = fmt(totalDivs);
+  document.getElementById('mp2-result').style.display = 'block';
+  document.getElementById('mp2-tbody').innerHTML = rows.join('');
+  const ctx = document.getElementById('chart-mp2');
+  if (mp2Chart) mp2Chart.destroy();
+  mp2Chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Portfolio Value', data: vals,
+        backgroundColor: 'rgba(124,106,247,0.7)', borderRadius: 6
+      }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{color:'#9898b0'} } },
+      scales:{ x:{ticks:{color:'#9898b0'},grid:{color:'#2a2a38'}}, y:{ticks:{color:'#9898b0',callback:v=>'₱'+numCompact(v)},grid:{color:'#2a2a38'}} }
+    }
+  });
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function refreshDashboard() {
+  const incomeAll = db.income;
+  const expAll = db.expenses;
+  const view = currentView;
+
+  const inc = filterIncomeByView(incomeAll, view).reduce((s,i)=>s+i.amount,0);
+  const loanPays = db.loans.reduce((s,l)=>s+(l.payments||[]).reduce((ss,p)=>ss+p.amount,0),0);
+  const monthlyLoan = db.loans.reduce((s,l)=>s+l.monthly,0);
+  
+  // For formula: use monthly loan payments as the loan deduction
+  const exp = Object.keys(CATEGORIES).reduce((s,cat) => {
+    return s + filterByView(db.expenses.filter(e=>e.category===cat), view).reduce((ss,e)=>ss+parseFloat(e.amount||0),0);
+  }, 0);
+  
+  const remaining = inc - exp - monthlyLoan;
+
+  document.getElementById('f-income').textContent = fmt(inc);
+  document.getElementById('f-expenses').textContent = fmt(exp);
+  document.getElementById('f-loans').textContent = fmt(monthlyLoan);
+  document.getElementById('f-remaining').textContent = fmt(remaining);
+  document.getElementById('f-remaining').style.color = remaining >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // KPIs
+  document.getElementById('kpi-salary').textContent = fmt(inc);
+  document.getElementById('kpi-exp').textContent = fmt(exp);
+  const activeLoans = db.loans.filter(l=>l.paid<l.total);
+  document.getElementById('kpi-loan-count').textContent = activeLoans.length;
+  const totalOwed = activeLoans.reduce((s,l)=>s+(l.total-l.paid),0);
+  document.getElementById('kpi-loan-total').textContent = fmt(totalOwed) + ' total owed';
+  const totalSavings = db.savings.amount + db.emergency.amount;
+  document.getElementById('kpi-savings').textContent = fmt(totalSavings);
+
+  // Sidebar
+  document.getElementById('sidebarBalance').innerHTML = `Remaining: <strong style="color:${remaining>=0?'var(--green)':'var(--red)'};">${fmt(remaining)}</strong>`;
+
+  // ₱1M Progress
+  const pct1m = Math.min(100, (totalSavings/1000000)*100);
+  document.getElementById('bar-1m').style.width = pct1m + '%';
+  document.getElementById('pct-1m').textContent = pct1m.toFixed(1) + '%';
+  document.getElementById('saved-1m').textContent = fmt(totalSavings) + ' saved';
+  const monthly = db.savings.monthly || 0;
+  if (monthly > 0) {
+    const months = Math.ceil((1000000-totalSavings)/monthly);
+    const proj = new Date(); proj.setMonth(proj.getMonth()+months);
+    document.getElementById('proj-1m').textContent = months > 0 ? proj.toLocaleDateString('en-PH',{month:'short',year:'numeric'}) : '🎉 Goal Reached!';
+  }
+
+  // Emergency fund
+  const efTarget = db.emergency.target || (exp * 3);
+  const efPct = efTarget > 0 ? Math.min(100,(db.emergency.amount/efTarget)*100) : 0;
+  document.getElementById('bar-ef').style.width = efPct + '%';
+  document.getElementById('pct-ef').textContent = efPct.toFixed(1) + '%';
+  document.getElementById('saved-ef').textContent = fmt(db.emergency.amount);
+  document.getElementById('target-ef').textContent = 'Target: ' + fmt(efTarget);
+
+  // Category totals
+  const catData = Object.keys(CATEGORIES).map(cat => ({
+    cat, label: CATEGORIES[cat].label,
+    total: filterByView(db.expenses.filter(e=>e.category===cat), view).reduce((s,e)=>s+parseFloat(e.amount||0),0)
+  })).filter(c=>c.total>0).sort((a,b)=>b.total-a.total);
+
+  const catList = document.getElementById('cat-totals-list');
+  if (catData.length === 0) {
+    catList.innerHTML = `<div style="color:var(--text2);font-size:13px;text-align:center;padding:20px;">No expense data</div>`;
+  } else {
+    const maxVal = catData[0].total;
+    catList.innerHTML = catData.map(c=>`
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="font-size:12px;color:var(--text2);width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.label}</div>
+        <div style="flex:1;background:var(--bg4);border-radius:99px;height:6px;">
+          <div style="height:100%;border-radius:99px;background:${CAT_COLORS[c.cat]};width:${(c.total/maxVal)*100}%;transition:width 0.4s;"></div>
+        </div>
+        <div style="font-size:12px;font-weight:600;color:var(--text);width:80px;text-align:right;">${fmt(c.total)}</div>
+      </div>`).join('');
+  }
+
+  // Donut chart
+  if (catData.length > 0) {
+    const ctx = document.getElementById('chart-donut');
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: catData.map(c=>c.label),
+        datasets: [{ data: catData.map(c=>c.total), backgroundColor: catData.map(c=>CAT_COLORS[c.cat]), borderWidth: 0, hoverOffset: 6 }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ position:'right', labels:{ color:'#9898b0', font:{size:11}, boxWidth:12, padding:10 } } }
+      }
+    });
+  }
+
+  // Recent transactions
+  const recent = db.expenses.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);
+  document.getElementById('recent-tbody').innerHTML = recent.length ? recent.map(e=>`
+    <tr>
+      <td>${e.date}</td>
+      <td><span class="badge badge-purple">${CATEGORIES[e.category]?.label.split(' ').slice(1).join(' ')}</span></td>
+      <td>${e.item}</td>
+      <td style="color:var(--red);font-weight:600;">${fmt(e.amount)}</td>
+      <td><span class="badge badge-blue">${e.method}</span></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">No transactions yet</td></tr>`;
+
+  // Financial phase
+  const savingsRate = inc > 0 ? ((totalSavings)/inc)*100 : 0;
+  let phase = '', phaseColor = 'var(--text2)';
+  if (totalSavings >= 1000000) { phase = '🏆 Phase 5: Financial Freedom — You\'ve hit ₱1M! Now grow it.'; phaseColor='var(--accent)'; }
+  else if (totalSavings >= 500000) { phase = '🚀 Phase 4: Wealth Building — Over halfway to ₱1M. Keep going!'; phaseColor='var(--green)'; }
+  else if (totalSavings >= 100000) { phase = '📈 Phase 3: Growing — Strong foundation. Invest and diversify.'; phaseColor='var(--blue)'; }
+  else if (remaining > 0) { phase = '💪 Phase 2: Stabilizing — You have positive cashflow. Build your savings.'; phaseColor='var(--amber)'; }
+  else { phase = '⚡ Phase 1: Survival — Focus on cutting expenses and creating extra income.'; phaseColor='var(--red)'; }
+  document.getElementById('financial-phase').innerHTML = `<span style="color:${phaseColor};font-size:15px;font-weight:500;">${phase}</span>`;
+}
+
+// ============================================================
+// REPORTS
+// ============================================================
+function renderReports() {
+  // Populate category filter
+  const filterCat = document.getElementById('filter-cat');
+  filterCat.innerHTML = '<option value="">All Categories</option>' +
+    Object.keys(CATEGORIES).map(k=>`<option value="${k}">${CATEGORIES[k].label}</option>`).join('');
+  renderAllTransactions();
+  renderTrendChart();
+  renderIncExpChart();
+}
+function renderAllTransactions() {
+  const catFilter = document.getElementById('filter-cat')?.value;
+  const methodFilter = document.getElementById('filter-method')?.value;
+  let items = db.expenses.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if (catFilter) items = items.filter(e=>e.category===catFilter);
+  if (methodFilter) items = items.filter(e=>e.method===methodFilter);
+  const rows = items.length ? items.map(e=>`
+    <tr>
+      <td>${e.date}</td>
+      <td>${CATEGORIES[e.category]?.label.split(' ').slice(1).join(' ')}</td>
+      <td>${e.subcat}</td>
+      <td>${e.item}</td>
+      <td style="color:var(--red);font-weight:600;">${fmt(e.amount)}</td>
+      <td><span class="badge badge-blue">${e.method}</span></td>
+      <td>${e.notes||'—'}</td>
+      <td><button class="del-btn" onclick="deleteExpenseReport('${e.id}')">🗑</button></td>
+    </tr>`).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text2);padding:20px;">No transactions found</td></tr>`;
+  document.getElementById('all-transactions-tbody').innerHTML = rows;
+}
+function deleteExpenseReport(id) {
+  const exp = db.expenses.find(e=>e.id===id);
+  if (!exp || !confirm('Delete this entry?')) return;
+  db.expenses = db.expenses.filter(e=>e.id!==id);
+  saveData(db);
+  renderAllTransactions();
+  refreshDashboard();
+  notify('Deleted.','error');
+}
+function renderTrendChart() {
+  const ctx = document.getElementById('chart-trend');
+  // Last 6 months
+  const months = []; const now = new Date();
+  for (let i=5;i>=0;i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months.push({ label: d.toLocaleDateString('en-PH',{month:'short'}), y: d.getFullYear(), m: d.getMonth() });
+  }
+  const data = months.map(m => db.expenses.filter(e=>{ const d=new Date(e.date); return d.getFullYear()===m.y && d.getMonth()===m.m; }).reduce((s,e)=>s+parseFloat(e.amount||0),0));
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: months.map(m=>m.label), datasets: [{
+      label: 'Monthly Expenses', data,
+      borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)',
+      fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#ef4444'
+    }]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{color:'#9898b0'} } },
+      scales:{ x:{ticks:{color:'#9898b0'},grid:{color:'#2a2a38'}}, y:{ticks:{color:'#9898b0',callback:v=>'₱'+numCompact(v)},grid:{color:'#2a2a38'}} }
+    }
+  });
+}
+function renderIncExpChart() {
+  const ctx = document.getElementById('chart-inc-vs-exp');
+  const months = []; const now = new Date();
+  for (let i=5;i>=0;i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months.push({ label: d.toLocaleDateString('en-PH',{month:'short'}), y: d.getFullYear(), m: d.getMonth() });
+  }
+  const incData = months.map(m => db.income.filter(i=>{ const d=new Date(i.date); return d.getFullYear()===m.y && d.getMonth()===m.m; }).reduce((s,i)=>s+i.amount,0));
+  const expData = months.map(m => db.expenses.filter(e=>{ const d=new Date(e.date); return d.getFullYear()===m.y && d.getMonth()===m.m; }).reduce((s,e)=>s+parseFloat(e.amount||0),0));
+  if (incExpChart) incExpChart.destroy();
+  incExpChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: months.map(m=>m.label), datasets: [
+      { label: 'Income', data: incData, backgroundColor: 'rgba(34,197,94,0.7)', borderRadius: 4 },
+      { label: 'Expenses', data: expData, backgroundColor: 'rgba(239,68,68,0.7)', borderRadius: 4 }
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{color:'#9898b0'} } },
+      scales:{ x:{ticks:{color:'#9898b0'},grid:{color:'#2a2a38'}}, y:{ticks:{color:'#9898b0',callback:v=>'₱'+numCompact(v)},grid:{color:'#2a2a38'}} }
+    }
+  });
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function fmt(n) {
+  n = parseFloat(n)||0;
+  return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+function numCompact(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1)+'M';
+  if (n >= 1000) return (n/1000).toFixed(0)+'K';
+  return n;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function notify(msg, type='success') {
+  const el = document.getElementById('notif');
+  el.textContent = (type==='success'?'✓ ':'✕ ') + msg;
+  el.className = 'notif show ' + type;
+  setTimeout(()=>el.classList.remove('show'), 2800);
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', function(e) { if (e.target===this) this.classList.remove('open'); });
+});
+
+// ============================================================
+// INIT
+// ============================================================
+document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('en-PH',{weekday:'short',year:'numeric',month:'long',day:'numeric'});
+document.getElementById('inc-date').value = today();
+document.getElementById('sav-dep-date').value = today();
+
+refreshDashboard();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('SW registered:', r.scope))
+      .catch(e => console.log('SW error:', e));
+  });
+}
+</script>
+</body>
+</html>
